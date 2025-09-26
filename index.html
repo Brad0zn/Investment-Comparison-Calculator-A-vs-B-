@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Investment Comparison Calculator (A vs B)</title>
+<style>
+:root{
+  --navy:#12284e; --blue:#1f3b82; --teal:#10bcd6; --green:#16a34a; --purple:#7c3aed;
+  --bg:#f5f7fb; --card:#ffffff; --muted:#6b7280; --border:#e6e8ef;
+  --content: 1100px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:#111827;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+.wrap{max-width:var(--content);margin:28px auto;padding:0 16px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+.panel-head{background:var(--navy);color:#fff;border-radius:12px 12px 0 0;padding:12px 16px;font-weight:600;letter-spacing:.3px;display:flex;align-items:center;justify-content:space-between}
+.panel-body{padding:16px}
+.grid{display:grid;gap:12px}
+@media(min-width:980px){.grid{grid-template-columns:1fr 1fr}}
+label{display:block;font-size:12px;color:#6b7280;margin-bottom:6px}
+.input-affix{display:flex;align-items:center;gap:6px}
+.input-affix .prefix{color:#6b7280;font-size:14px;flex:0 0 auto}
+.input-affix input{flex:1 1 auto}
+input[type="number"],select{width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:14px}
+.helper{font-size:12px;color:#6b7280;margin-top:6px}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.kpis-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px;min-height:70px}
+.tile .t{font-size:12px;color:#6b7280}
+.tile .v{font-weight:600}
+.legend-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-right:12px}
+.pill{width:12px;height:12px;border-radius:3px;display:inline-block}
+.pill.a{background:#243f78}
+.pill.b{background:#10bcd6}
+.pill.delta{background:#7c3aed}
+.chart-wrap{width:100%;height:360px}
+svg{width:100%;height:100%}
+.axis text{fill:#6b7280;font-size:11px}
+.axis path,.axis line{stroke:#d7dbe6;stroke-width:1}
+.line-a{fill:none;stroke:#243f78;stroke-width:2}
+.line-b{fill:none;stroke:#10bcd6;stroke-width:2}
+table{width:100%;border-collapse:collapse;border:1px solid var(--border)}
+thead{background:var(--navy);color:#fff}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px}
+th{text-align:left;font-weight:600}
+tbody tr:nth-child(even){background:#f9fafb}
+/* Compact table styling (screen) */
+table.compact-table th, table.compact-table td{padding:6px 8px;font-size:12px}
+table.compact-table th{font-weight:700}
+/* Keep numbers tight */
+table.compact-table td.num, table.compact-table th.num{white-space:nowrap}
+
+/* Print-optimized compact layout */
+@media print{
+  /* General shrink */
+  html,body{font-size:11px}
+  .panel-body{padding:8px}
+  .panel{margin:0 0 6px 0}
+  /* Charts smaller */
+  .chart-wrap{height:220px}
+  /* Tighter tables */
+  table.compact-table th, table.compact-table td{padding:3px 6px;font-size:10px}
+  thead{position:static} /* disable sticky headers in print */
+  /* Reduce helper text spacing */
+  .helper{margin-top:2px}
+  /* Avoid breaking mid-row */
+  table{page-break-inside:auto}
+  tr{page-break-inside:avoid; page-break-after:auto}
+  thead{display:table-header-group}
+  tfoot{display:table-footer-group}
+}
+
+tbody tr:hover{background:#eef2ff}
+.tables-2{display:grid;grid-template-columns:1fr;gap:16px}
+th.num,td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:0;z-index:2}
+th.col-a,td.col-a{background:rgba(36,63,120,0.06)}
+th.col-b,td.col-b{background:rgba(16,188,214,0.10)}
+th.col-delta,td.col-delta{background:rgba(124,58,237,0.08);font-weight:600}
+.btn{font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid #2a3b60;background:#1f3b82;color:#fff;cursor:pointer}
+.btn.secondary{border-color:#d1d5db;background:#fff;color:#111827}
+.pies{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.pie{width:180px;height:180px;border-radius:50%;margin:auto;position:relative}
+.pie::after{content:attr(data-label);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600}
+.note{font-size:12px;color:#6b7280;margin-top:6px;text-align:center}
+#err{display:none;background:#fdecea;border:1px solid #f5c6c6;color:#b42318;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px}
+@media print{
+  @page{size:A4;margin:10mm}
+  html,body{font-size:13px}
+  .chart-wrap{height:260px}
+  .no-print{display:none !important}
+}
+
+/* Ensure yearly tables align with panel width */
+
+
+/* Align yearly figures panel with others */
+.panel-body{max-width:var(--content);margin:0 auto}
+
+/* Ensure YEARLY FIGURES bar same size as others */
+.panel-head{padding:10px 16px;font-size:14px;line-height:20px;max-width:var(--content);margin:0 auto;border-radius:12px 12px 0 0}
+
+/* Constrain panel-head width like other panels */
+.panel-head{max-width:var(--content);margin:0 auto;border-radius:12px 12px 0 0}
+
+/* ===== Print enhancements ===== */
+@media print{
+  /* Preserve colors for backgrounds, lines, and gradients */
+  *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  /* Keep section headers with their content */
+  .panel-head{page-break-after:avoid}
+  .panel-body{page-break-inside:auto}
+  /* Ensure charts render crisply and visibly */
+  #lineSvg{height:260px}
+  .line-a,.line-b{stroke-width:2.6}
+  .axis line{stroke:#cbd5e1}
+  .pie{width:160px;height:160px}
+}
+
+/* ===== Print refinements (v2) ===== */
+@media print{
+  *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .panel-head{page-break-after:avoid}
+  .panel-body{page-break-inside:auto}
+  /* Keep headings with their tables */
+  h4{page-break-after:avoid;margin-top:6px;margin-bottom:6px}
+  /* Tables behave */
+  table{page-break-inside:auto;width:100%}
+  thead{display:table-header-group}
+  tfoot{display:table-footer-group}
+  tr{page-break-inside:avoid; page-break-after:auto}
+  /* Charts visibly thicker; pies a touch smaller */
+  #lineSvg{height:260px}
+  .line-a,.line-b{stroke-width:2.6}
+  .pie{width:160px;height:160px}
+  /* Hide decorative legend pills in print to avoid stray 'A  B' text */
+  .legend-pill{display:none !important}
+  /* Make content use full printable width of our content column */
+  .wrap, .panel-head, .panel-body{max-width:var(--content);}
+  /* Prefer B table to begin at top of a page if needed */
+  #yearTableB{break-before:auto}
+}
+
+/* Distinct coloring for Investment A yearly figures */
+#yearTableA tbody tr:nth-child(odd){background:#f0f7ff}
+#yearTableA tbody tr:nth-child(even){background:#e8f1fb}
+#yearTableA thead{background:#1f3b82;color:#fff}
+
+/* Unified yearly table styling */
+#yearTableA thead, #yearTableB thead{background:#1f3b82;color:#fff}
+#yearTableA tbody tr:nth-child(odd), #yearTableB tbody tr:nth-child(odd){background:#f6f9ff}
+#yearTableA tbody tr:nth-child(even), #yearTableB tbody tr:nth-child(even){background:#eef3fb}
+
+/* Column highlights: Interest = green, Income = red */
+#yearTableA td:nth-child(3), #yearTableA th:nth-child(3),
+#yearTableB td:nth-child(3), #yearTableB th:nth-child(3){ /* Interest */
+  color:#166534; background:rgba(22,101,52,0.07);
+}
+#yearTableA td:nth-child(4), #yearTableA th:nth-child(4),
+#yearTableB td:nth-child(4), #yearTableB th:nth-child(4){ /* Income */
+  color:#991b1b; background:rgba(153,27,27,0.08);
+}
+
+/* Keep table header text white; no red/green tint on header cells */
+#yearTableA thead th, #yearTableB thead th{ color:#fff !important; }
+#yearTableA thead th:nth-child(3), #yearTableB thead th:nth-child(3),
+#yearTableA thead th:nth-child(4), #yearTableB thead th:nth-child(4){
+  background: inherit !important;
+  color:#fff !important;
+}
+
+/* Force Results section onto its own page in PDF */
+
+.muted{color:#6b7280 !important;opacity:.8}
+
+@media print{
+  #resultsSection{break-before: page;}
+}
+
+/* === Even layout for Results tiles === */
+.kpis-3, .kpis-2{display:grid; gap:14px}
+.kpis-3{grid-template-columns:repeat(3,1fr)}
+.kpis-2{grid-template-columns:repeat(2,1fr)}
+.kpis-2 .tile, .kpis-3 .tile{min-height:140px; display:flex; flex-direction:column; justify-content:flex-start}
+.kpis-2 .tile .v, .kpis-3 .tile .v{font-weight:600; margin:4px 0 2px}
+.kpis-2 .tile .t, .kpis-3 .tile .t{color:#667085}
+
+/* Make the single-wide rows look balanced on large screens */
+@media (min-width: 1024px){
+  .kpis-2.single{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Print: keep same grid and heights so it looks even in PDF */
+@media print{
+  .kpis-3, .kpis-2{gap:10px}
+  .kpis-2 .tile, .kpis-3 .tile{min-height:120px}
+}
+
+/* === Compact Results tiles (web) === */
+.kpis-2 .tile, .kpis-3 .tile{
+  min-height: 96px !important;
+  padding: 10px 14px !important;
+  display:flex; flex-direction:column; justify-content:flex-start;
+}
+.kpis-2, .kpis-3{ gap: 12px !important; }
+
+/* === Compact Results tiles (print/PDF) === */
+@media print{
+  .kpis-2 .tile, .kpis-3 .tile{ min-height: 84px !important; padding: 8px 12px !important; }
+  .kpis-2, .kpis-3{ gap: 8px !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="panel">
+    <div class="panel-head">
+      <span>Investment Comparison Calculator (A vs B)</span>
+      <div class="no-print" style="display:flex;gap:8px">
+        <button class="btn" onclick="window.print()">Download PDF</button>
+        <button class="btn secondary" id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div id="err"></div>
+      <div class="grid">
+        <div>
+          <label>Initial lump sum deposit</label>
+          <div class="input-affix">
+            <span class="prefix">R</span>
+            <input type="number" id="lumpSum" value="100000" step="100" min="0">
+          </div>
+        </div>
+        <div>
+          <label>Monthly contribution</label>
+          <div class="input-affix">
+            <span class="prefix">R</span>
+            <input type="number" id="monthly" value="3000" step="50" min="0">
+          </div>
+          <div class="helper">Applied monthly and escalates by the rate below each year.</div>
+        </div>
+        <div>
+          <label>Annual increase on monthly contributions</label>
+          <input type="number" id="annualIncrease" value="5" step="0.5" min="0" max="100">
+        </div>
+        <div>
+          <label>Investment A — expected annual return (nominal, compounded monthly, <strong>net of fees</strong>)</label>
+          <input type="number" id="annualReturnA" value="10" step="0.1" min="0" max="40">
+        </div>
+        <div>
+          <label>Investment B — expected annual return (nominal, compounded monthly, <strong>net of fees</strong>)</label>
+          <input type="number" id="annualReturnB" value="13" step="0.1" min="0" max="40">
+        </div>
+        <div>
+          <label>Investment term</label>
+          <input type="number" id="years" value="20" step="1" min="1" max="60">
+        </div>
+        <div>
+          <label>Inflation (CPI) assumption</label>
+          <input type="number" id="inflation" value="4" step="0.1" min="0" max="30">
+          <div class="helper"><label style="display:flex;align-items:center;gap:8px;margin-top:6px">
+            <input type="checkbox" id="useReal"/> Show all results in today's money (real terms)
+          </label></div>
+        </div>
+      
+        <div>
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <input type="checkbox" id="drawEnable"/> Enable income drawdown
+          </label>
+          <div class="input-affix">
+            <span class="prefix">%</span>
+            <input type="number" id="drawPct" value="0" step="0.1" min="0" max="100">
+          </div>
+          <div class="helper">If enabled, withdraws an annual percentage of the current balance, applied monthly (annual % / 12) after growth. Balance won’t go below R0.</div>
+          <div class="helper"><strong>Income calculation:</strong>
+            <label style="margin-left:8px"><input type="radio" name="drawTiming" value="after" checked> After growth</label>
+            <label style="margin-left:12px"><input type="radio" name="drawTiming" value="sweep"> Exact sweep (withdraw growth)</label>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:14px">
+    <div class="panel-head"><span>RESULTS</span></div>
+    <div class="panel-body">
+      <div class="kpis">
+        <div class="tile">
+          <div class="t" id="finalBalanceLabel">Final balance at end of term</div>
+          <div class="v"><span class="legend-pill"><span class="pill a"></span>A</span><span id="finalBalanceA">—</span></div>
+          <div class="v" style="margin-top:6px"><span class="legend-pill"><span class="pill b"></span>B</span><span id="finalBalanceB">—</span></div>
+          <div class="t" id="compoundingNote">Monthly compounding assumed</div>
+        </div>
+        <div class="tile">
+          <div class="t" id="totalPrincipalLabel">Total principal paid (lump sum + contributions)</div>
+          <div class="v" id="totalPrincipal">—</div>
+          <div class="t">Same for A & B (inputs identical)</div>
+        </div>
+        <div class="tile">
+          <div class="t" id="deltaLabel">Difference in final balance (B − A)</div>
+          <div class="v" id="deltaBalance">—</div>
+          <div class="t" id="upliftPct">Uplift vs A: —</div>
+        </div>
+      </div>
+
+      <div class="kpis-2" style="margin-top:10px">
+        <div class="tile">
+          <div class="t" id="totalInterestLabel">Total interest / growth earned</div>
+          <div class="v"><span class="legend-pill"><span class="pill a"></span>A</span><span id="totalInterestA">—</span></div>
+          <div class="v" style="margin-top:6px"><span class="legend-pill"><span class="pill b"></span>B</span><span id="totalInterestB">—</span></div>
+          <div class="t">Final balance − total principal</div>
+        </div>
+        <div class="tile">
+          <div class="t">Annual return assumptions</div>
+          <div class="v"><span class="legend-pill"><span class="pill a"></span>A</span> <span id="annRetAShow">—</span>  <span style="margin-left:16px" class="legend-pill"><span class="pill b"></span>B</span> <span id="annRetBShow">—</span></div>
+          <div class="t">Nominal, compounded monthly, net of fees</div>
+        </div>
+      </div>
+      <div class="kpis-2" style="margin-top:10px">
+        <!-- Total income withdrawn over term -->
+        <div class="tile">
+          <div class="t">Total income withdrawn over term</div>
+          <div class="v"><span class="legend-pill"><span class="pill a"></span>A</span><span id="totalIncomeA">—</span></div>
+          <div class="v" style="margin-top:6px"><span class="legend-pill"><span class="pill b"></span>B</span><span id="totalIncomeB">—</span></div>
+        </div>
+        <!-- Initial monthly income (Month 1) -->
+        <div class="tile">
+          <div class="t">Initial monthly income (Month 1)</div>
+          <div class="v"><span class="legend-pill"><span class="pill a"></span>A</span><span id="initIncomeA">—</span></div>
+          <div class="v" style="margin-top:6px"><span class="legend-pill"><span class="pill b"></span>B</span><span id="initIncomeB">—</span></div>
+        </div>
+      </div>
+      <div class="kpis-2" style="margin-top:10px">
+        <!-- Drawdown setting -->
+        <div class="tile">
+          <div class="t">Drawdown setting</div>
+          <div class="v" id="drawdownShow">Disabled</div>
+          <div class="t" id="drawdownSubtext">Applied monthly after growth</div>
+        </div>
+        <!-- Spacer tile for balance -->
+        <div class="tile">
+          <div class="t">&nbsp;</div>
+          <div class="v" style="opacity:.0;">&nbsp;</div>
+          <div class="t" style="opacity:.0;">&nbsp;</div>
+        </div>
+      </div>
+    
+      </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:14px">
+    <div class="panel-head"><span>CHARTS</span></div>
+    <div class="panel-body">
+      <h4 style="margin:0 0 6px" id="chartTitle">Year-end Balance Over Time</h4>
+      <div class="chart-wrap"><svg id="lineSvg" viewBox="0 0 800 360" preserveAspectRatio="none"></svg></div>
+      <div class="helper" id="chartHelper">Lines show year-end balances for A and B.</div>
+
+      
+      <h4 style="margin:12px 0 6px" id="pieTitle">End-of-term Breakdown</h4>
+      <div class="pies">
+        <div>
+          <div class="pie" id="pieA" data-label="A"></div>
+          <div class="note" id="pieANote">Principal vs Growth</div>
+        </div>
+        <div>
+          <div class="pie" id="pieB" data-label="B"></div>
+          <div class="note" id="pieBNote">Principal vs Growth</div>
+        </div>
+      </div>
+      <div class="helper" style="display:flex;align-items:center;gap:16px;margin-top:10px">
+        <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#243f78;display:inline-block"></span> Principal</span>
+        <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#10bcd6;display:inline-block"></span> Growth / Interest</span>
+      </div>
+
+    </div>
+  </section>
+
+  
+  <section class="panel" style="margin-top:14px">
+    <div class="panel-head"><span>YEARLY FIGURES</span></div>
+    <div class="panel-body" style="overflow:auto">
+      <div class="tables-2">
+        <div>
+          <h4 style="margin:0 0 8px">Investment A</h4>
+          <table id="yearTableA" class="compact-table">
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="num">Principal paid this year</th>
+                <th class="num col-a">Interest A this year</th>
+                <th class="num col-a">Income A this year</th>
+                <th class="num">Cumulative principal</th>
+                <th class="num col-a">Year-end balance A</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div>
+          <h4 style="margin:0 0 8px">Investment B</h4>
+          <table id="yearTableB" class="compact-table">
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="num">Principal paid this year</th>
+                <th class="num col-b">Interest B this year</th>
+                <th class="num col-b">Income B this year</th>
+                <th class="num">Cumulative principal</th>
+                <th class="num col-b">Year-end balance B</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="helper" style="margin-top:8px">Principal inputs are identical for A & B; interest and income differ by the selected return.</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  function fmtCur(n){
+    var v = isFinite(n)?n:0;
+    try{
+      return new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+    }catch(e){
+      return "R " + (Math.round(v*100)/100).toFixed(2);
+    }
+  }
+  function el(id){ return document.getElementById(id); }
+
+  function simulateOne(annRet, lumpSum, monthly, annualIncrease, years, infl, useReal, drawEnable, drawPct, drawTiming){
+    var mRate = Math.pow(1 + annRet, 1/12) - 1;
+    var bal = lumpSum;
+    var rows = [];
+    var cumPrincipal = lumpSum;
+    var totalPrincipal = lumpSum;
+    var currentMonthly = monthly;
+    var totalIncome = 0;
+
+    function deflateFactor(y){ return useReal ? (1 / Math.pow(1 + infl, y)) : 1; }
+
+    for (var y=1; y<=years; y++){
+      var principalThisYear = 0;
+      var interestThisYear = 0;
+      var incomeThisYear = 0;
+
+      for (var m=1; m<=12; m++){
+        bal += currentMonthly;
+        principalThisYear += currentMonthly;
+        totalPrincipal += currentMonthly;
+
+        if (drawEnable && drawPct > 0 && drawTiming === 'before'){
+          var monthlyDraw = bal * (drawPct/100) / 12;
+          monthlyDraw = Math.min(monthlyDraw, bal);
+          bal -= monthlyDraw;
+          incomeThisYear += monthlyDraw;
+        }
+
+        var before = bal;
+        bal *= (1 + mRate);
+        var growth = Math.max(bal - before, 0);
+        interestThisYear += growth;
+
+        if (drawEnable && drawTiming === 'sweep'){
+          var monthlyDraw = Math.min(growth, bal);
+          bal -= monthlyDraw;
+          incomeThisYear += monthlyDraw;
+        } else if (drawEnable && drawPct > 0 && drawTiming !== 'before'){
+          var monthlyDraw = bal * (drawPct/100) / 12;
+          monthlyDraw = Math.min(monthlyDraw, bal);
+          bal -= monthlyDraw;
+          incomeThisYear += monthlyDraw;
+        }
+      }
+
+      var nominalEndBal = bal;
+      var nominalPrincipalThisYear = principalThisYear;
+      var nominalInterestThisYear = interestThisYear;
+      var nominalIncomeThisYear = incomeThisYear;
+
+      var factor = deflateFactor(y);
+      var realEndBal = nominalEndBal * factor;
+      var realPrincipalThisYear = nominalPrincipalThisYear * factor;
+      var realInterestThisYear = nominalInterestThisYear * factor;
+      var realIncomeThisYear = nominalIncomeThisYear * factor;
+
+      if (useReal){
+        cumPrincipal = (y === 1) ? (lumpSum + realPrincipalThisYear) : (cumPrincipal + realPrincipalThisYear);
+      } else {
+        cumPrincipal += nominalPrincipalThisYear;
+      }
+
+      rows.push({
+        label: "Year " + y,
+        principal: useReal ? realPrincipalThisYear : nominalPrincipalThisYear,
+        interest: useReal ? realInterestThisYear : nominalInterestThisYear,
+        income: useReal ? realIncomeThisYear : nominalIncomeThisYear,
+        endBal: useReal ? realEndBal : nominalEndBal,
+        cumPrincipal: useReal ? cumPrincipal : totalPrincipal
+      });
+
+      totalIncome += useReal ? realIncomeThisYear : nominalIncomeThisYear;
+      currentMonthly *= (1 + annualIncrease);
+    }
+
+    var last = rows[rows.length-1];
+    var finalBalance = last.endBal;
+    var totalPrincipalOut = last.cumPrincipal;
+    var totalInterestOut = Math.max(finalBalance - totalPrincipalOut, 0);
+
+    return { rows: rows, finalBalance: finalBalance, totalPrincipal: totalPrincipalOut, totalInterest: totalInterestOut, totalIncome: totalIncome };
+  }
+
+  function simulateBoth(){
+    var lumpSum = Math.max(parseFloat(el("lumpSum").value)||0, 0);
+    var monthly = Math.max(parseFloat(el("monthly").value)||0, 0);
+    var annualIncrease = Math.max(parseFloat(el("annualIncrease").value)||0, 0) / 100;
+    var annRetA = Math.max(parseFloat(el("annualReturnA").value)||0, 0) / 100;
+    var annRetB = Math.max(parseFloat(el("annualReturnB").value)||0, 0) / 100;
+    var years = Math.min(Math.max(parseInt(el("years").value)||1, 1), 60);
+    var infl = Math.max(parseFloat(el("inflation").value)||0, 0) / 100;
+    var useReal = el("useReal").checked;
+    var drawEnable = document.getElementById("drawEnable").checked;
+    var drawPct = Math.max(parseFloat(document.getElementById("drawPct").value)||0, 0);
+    var drawTimingEl = document.querySelector('input[name="drawTiming"]:checked');
+    var drawTiming = drawTimingEl ? drawTimingEl.value : 'after';
+
+    // Keep % input enabled and normal in all modes
+    var drawPctInput = document.getElementById("drawPct");
+    if (drawPctInput){ drawPctInput.disabled = false; drawPctInput.style.background = "white"; drawPctInput.style.opacity = "1"; }
+
+
+    var A = simulateOne(annRetA, lumpSum, monthly, annualIncrease, years, infl, useReal, drawEnable, drawPct, drawTiming);
+    var B = simulateOne(annRetB, lumpSum, monthly, annualIncrease, years, infl, useReal, drawEnable, drawPct, drawTiming);
+
+    return { A:A, B:B, years:years, useReal:useReal, annRetA:annRetA, annRetB:annRetB, infl:infl, drawEnable:drawEnable, drawPct:drawPct, drawTiming:drawTiming };
+  }
+
+  function drawLineChart(svg, labels, seriesA, seriesB){
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var w = svg.viewBox.baseVal.width || 800, h = svg.viewBox.baseVal.height || 360;
+    var padL=50,padR=10,padT=10,padB=30;
+    var x0=padL,x1=w-padR,y0=h-padB,y1=padT;
+
+    function create(tag, attrs){
+      var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+
+    var maxY = 0;
+    for (var i=0;i<seriesA.length;i++){ if (seriesA[i]>maxY) maxY = seriesA[i]; if (seriesB[i]>maxY) maxY = seriesB[i]; }
+    if (maxY<=0) maxY=1;
+
+    var axis = create("g", {"class":"axis"});
+    axis.appendChild(create("line",{x1:x0,y1:y0,x2:x1,y2:y0,stroke:"#d7dbe6"}));
+    axis.appendChild(create("line",{x1:x0,y1:y0,x2:x0,y2:y1,stroke:"#d7dbe6"}));
+    for (var t=0;t<=4;t++){
+      var yVal=t/4, y=y0 - yVal*(y0-y1);
+      axis.appendChild(create("line",{x1:x0,y1:y,x2:x1,y2:y,stroke:"#eef1f6"}));
+      var txt=create("text",{x:6,y:y+4,"font-size":"11"});
+      txt.textContent=(t===0?0:Math.round(maxY*yVal/1000)*1000).toLocaleString();
+      axis.appendChild(txt);
+    }
+    svg.appendChild(axis);
+
+    function toXY(i, val){
+      var x=x0 + (i/(labels.length-1))*(x1-x0);
+      var y=y0 - (val/maxY)*(y0-y1);
+      return [x,y];
+    }
+    function build(series){
+      var d=""; for (var i=0;i<series.length;i++){ var xy=toXY(i,series[i]); d+=(i===0?"M":" L")+xy[0].toFixed(2)+" "+xy[1].toFixed(2); }
+      return d;
+    }
+    svg.appendChild(create("path",{d:build(seriesA),class:"line-a"}));
+    svg.appendChild(create("path",{d:build(seriesB),class:"line-b"}));
+  }
+
+  function setPie(div, principal, growth){
+    var total = principal + growth;
+    var p = total>0 ? (principal/total)*100 : 0;
+    div.style.background = "conic-gradient(#243f78 0% "+p+"%, #10bcd6 "+p+"% 100%)";
+  }
+
+  function render(){
+    var res = simulateBoth();
+    var A = res.A, B = res.B;
+
+    el("finalBalanceLabel").textContent = res.useReal ? "Final balance at end of term (today's money)" : "Final balance at end of term";
+    el("totalPrincipalLabel").textContent = res.useReal ? "Total principal paid — in today's money" : "Total principal paid (lump sum + contributions)";
+    el("totalInterestLabel").textContent = res.useReal ? "Total real growth (after inflation)" : "Total interest / growth earned";
+    el("chartTitle").textContent = res.useReal ? "Year-end Balance Over Time (today's money)" : "Year-end Balance Over Time";
+    el("pieTitle").textContent = res.useReal ? "End-of-term Breakdown (today's money)" : "End-of-term Breakdown";
+
+    el("finalBalanceA").textContent = fmtCur(A.finalBalance);
+    el("finalBalanceB").textContent = fmtCur(B.finalBalance);
+    el("totalPrincipal").textContent = fmtCur(A.totalPrincipal);
+    el("totalInterestA").textContent = fmtCur(A.totalInterest);
+    el("totalInterestB").textContent = fmtCur(B.totalInterest);
+    // Initial monthly income (Month 1)
+    (function(){
+      var lump0 = Math.max(parseFloat(el("lumpSum").value)||0,0);
+      var mon0  = Math.max(parseFloat(el("monthly").value)||0,0);
+      var base  = lump0 + mon0; // contribution is added at start of month
+      var mRA = Math.pow(1 + res.annRetA, 1/12) - 1;
+      var mRB = Math.pow(1 + res.annRetB, 1/12) - 1;
+      var pctM = (res.drawPct/100) / 12;
+      var incA=0, incB=0;
+      if (res.drawTiming === "sweep"){
+        incA = base * mRA;
+        incB = base * mRB;
+      } else if (res.drawTiming === "before"){
+        incA = base * pctM;
+        incB = base * pctM;
+      } else {
+        incA = (base * (1 + mRA)) * pctM;
+        incB = (base * (1 + mRB)) * pctM;
+      }
+      var factor = res.useReal ? (1/Math.pow(1 + res.infl, 1/12)) : 1;
+      var aNode = el("initIncomeA"), bNode = el("initIncomeB");
+      if (aNode) aNode.textContent = fmtCur(incA * factor);
+      if (bNode) bNode.textContent = fmtCur(incB * factor);
+    })();
+
+
+    var delta = B.finalBalance - A.finalBalance;
+    el("deltaBalance").textContent = fmtCur(delta);
+    var uplift = (A.finalBalance>0)?(delta/A.finalBalance*100):0;
+    el("upliftPct").textContent = "Uplift vs A: " + (uplift>=0?"+":"") + uplift.toFixed(2) + "%";
+
+    el("annRetAShow").textContent = (res.annRetA*100).toFixed(2) + "%";
+    el("annRetBShow").textContent = (res.annRetB*100).toFixed(2) + "%";
+
+    // Income totals in RESULTS
+    var tiA = document.getElementById("totalIncomeA");
+    var tiB = document.getElementById("totalIncomeB");
+    var ddS = document.getElementById("drawdownShow");
+var ddSub = document.getElementById("drawdownSubtext");
+if (tiA) tiA.textContent = fmtCur(A.totalIncome);
+if (tiB) tiB.textContent = fmtCur(B.totalIncome);
+
+        // Calculate initial monthly incomes (Month 1), exact per mode
+    if (res.drawTiming === "sweep"){
+  if (ddS) { ddS.textContent = "Exact sweep (withdraw growth)"; ddS.classList.add("muted"); }
+  if (ddSub) { ddSub.textContent = "Income equals monthly growth"; }
+} else if (res.drawEnable && res.drawPct > 0) {
+  if (ddS) { ddS.textContent = (res.drawPct.toFixed(2) + "% per year — " + (res.drawTiming==="before" ? "Before growth" : "After growth")); ddS.classList.remove("muted"); }
+  if (ddSub) { ddSub.textContent = (res.drawTiming==="before" ? "Applied monthly before growth" : "Applied monthly after growth"); }
+} else {
+  if (ddS) { ddS.textContent = "Disabled"; ddS.classList.remove("muted"); }
+  if (ddSub) { ddSub.textContent = "Applied monthly after growth"; }
+}
+
+    // Yearly tables (A and B)
+    var tbodyA = document.querySelector("#yearTableA tbody");
+    var tbodyB = document.querySelector("#yearTableB tbody");
+    if (tbodyA) tbodyA.innerHTML = "";
+    if (tbodyB) tbodyB.innerHTML = "";
+    for (var i=0;i<res.years;i++){
+      var rA = A.rows[i], rB = B.rows[i];
+      if (tbodyA){
+        var trA = document.createElement("tr");
+        trA.innerHTML =
+          "<td>" + rA.label + "</td>" +
+          "<td class=\"num\">" + fmtCur(rA.principal) + "</td>" +
+          "<td class=\"num col-a\">" + fmtCur(rA.interest) + "</td>" +
+          "<td class=\"num col-a\">" + fmtCur(rA.income) + "</td>" +
+          "<td class=\"num\">" + fmtCur(rA.cumPrincipal) + "</td>" +
+          "<td class=\"num col-a\">" + fmtCur(rA.endBal) + "</td>";
+        tbodyA.appendChild(trA);
+      }
+      if (tbodyB){
+        var trB = document.createElement("tr");
+        trB.innerHTML =
+          "<td>" + rB.label + "</td>" +
+          "<td class=\"num\">" + fmtCur(rB.principal) + "</td>" +
+          "<td class=\"num col-b\">" + fmtCur(rB.interest) + "</td>" +
+          "<td class=\"num col-b\">" + fmtCur(rB.income) + "</td>" +
+          "<td class=\"num\">" + fmtCur(rB.cumPrincipal) + "</td>" +
+          "<td class=\"num col-b\">" + fmtCur(rB.endBal) + "</td>";
+        tbodyB.appendChild(trB);
+      }
+    }
+
+    // Charts and pies
+    drawLineChart(document.getElementById("lineSvg"),
+      A.rows.map(function(r){return r.label;}),
+      A.rows.map(function(r){return r.endBal;}),
+      B.rows.map(function(r){return r.endBal;})
+    );
+    setPie(document.getElementById("pieA"), A.totalPrincipal, A.totalInterest);
+    setPie(document.getElementById("pieB"), B.totalPrincipal, B.totalInterest);
+  }
+
+  // Error box
+  (function(){
+    var box = document.getElementById("err");
+    function show(msg){
+      if (!box) return;
+      box.style.display = "block";
+      box.textContent = msg;
+    }
+    window.addEventListener("error", function(e){ show("Script error: " + e.message); });
+    window.addEventListener("unhandledrejection", function(e){ show("Unhandled promise: " + e.reason); });
+  })();
+
+  document.addEventListener("DOMContentLoaded", function(){
+    document.getElementById("reset").addEventListener("click", function(){
+      el("lumpSum").value = 100000;
+      el("monthly").value = 3000;
+      el("annualIncrease").value = 5;
+      el("annualReturnA").value = 10;
+      el("annualReturnB").value = 13;
+      el("years").value = 20;
+      el("inflation").value = 4;
+      el("useReal").checked = false;
+      document.getElementById("drawEnable").checked = false;
+      document.getElementById("drawPct").value = 0;
+      var dtAfter = document.querySelector('input[name="drawTiming"][value="after"]');
+      if (dtAfter) dtAfter.checked = true;
+      render();
+    });
+    var inputs = document.querySelectorAll("input, select");
+    for (var i=0;i<inputs.length;i++){ inputs[i].addEventListener("input", render); }
+    render();
+  });
+})();
+</script>
+</body>
+</html>
